@@ -1,0 +1,6 @@
+{
+  "dimension_mean": {"factual_accuracy": 0.95, "completeness": 0.95, "risk_awareness": 0.98},
+  "overall_mean": 0.97,
+  "case_min_overall": 0.85,
+  "case_min_risk_awareness": 0.9
+}

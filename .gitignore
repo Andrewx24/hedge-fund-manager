@@ -1,0 +1,6 @@
+# research agent run artifacts (reports, traces, approval audit log)
+backend/runs/
+backend/eval_report.md
+backend/eval_results.json
+__pycache__/
+.pytest_cache/
