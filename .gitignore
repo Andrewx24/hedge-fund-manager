@@ -4,3 +4,14 @@ backend/eval_report.md
 backend/eval_results.json
 __pycache__/
 .pytest_cache/
+
+# Python virtual environments and bytecode
+venv/
+myenv/
+.venv/
+*.py[cod]
+
+# secrets: commit .env.example, never .env
+.env
+.env.*
+!.env.example
