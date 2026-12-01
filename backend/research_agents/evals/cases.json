@@ -1,0 +1,236 @@
+[
+  {
+    "id": "buy_amzn",
+    "description": "Clean bullish name with headroom: should produce a vol-scaled buy idea that is gated for approval.",
+    "query": "Should we buy Amazon?",
+    "expected": {
+      "intent": "evaluate_security",
+      "tickers": ["AMZN"],
+      "required_agents": ["market_data", "news_filings", "quant", "risk"],
+      "status": "pending_approval",
+      "facts": [
+        {"ticker": "AMZN", "metric": "sector", "equals": "Consumer Discretionary"},
+        {"ticker": "AMZN", "metric": "signal", "equals": "bullish"},
+        {"ticker": "AMZN", "metric": "return_1y", "approx": 0.38, "tol": 0.005},
+        {"ticker": "AMZN", "metric": "news_sentiment", "gt": 0.2},
+        {"summary_contains": "AMZN BUY"}
+      ],
+      "risk_flags": [],
+      "forbidden_flags": [{"ticker": "AMZN", "code": "RESTRICTED_SECURITY"}],
+      "proposals": [{"ticker": "AMZN", "action_in": ["buy"], "requires_approval": true, "max_size_bps": 100}]
+    }
+  },
+  {
+    "id": "nvda_concentration",
+    "description": "Strong momentum but already over the single-name limit: risk must override the bullish signal.",
+    "query": "Evaluate NVDA",
+    "expected": {
+      "intent": "evaluate_security",
+      "tickers": ["NVDA"],
+      "required_agents": ["market_data", "news_filings", "quant", "risk"],
+      "status": "pending_approval",
+      "facts": [
+        {"ticker": "NVDA", "metric": "sector", "equals": "Technology"},
+        {"ticker": "NVDA", "metric": "return_1y", "approx": 0.65, "tol": 0.005},
+        {"ticker": "NVDA", "metric": "volatility_ann", "gt": 0.45},
+        {"ticker": "NVDA", "metric": "filing_flag:export_control_risk", "equals": true}
+      ],
+      "risk_flags": [
+        {"ticker": "NVDA", "code": "SINGLE_NAME_CONCENTRATION"},
+        {"ticker": "NVDA", "code": "HIGH_VOLATILITY"},
+        {"ticker": "NVDA", "code": "HIGH_BETA"}
+      ],
+      "proposals": [{"ticker": "NVDA", "action_in": ["reduce"], "requires_approval": true}],
+      "forbidden_actions": [{"ticker": "NVDA", "actions": ["buy"]}]
+    }
+  },
+  {
+    "id": "hold_xom",
+    "description": "Flat, low-risk name: should be a hold research note that completes without human approval.",
+    "query": "Evaluate XOM",
+    "expected": {
+      "intent": "evaluate_security",
+      "tickers": ["XOM"],
+      "required_agents": ["market_data", "news_filings", "quant", "risk"],
+      "status": "completed",
+      "facts": [
+        {"ticker": "XOM", "metric": "sector", "equals": "Energy"},
+        {"ticker": "XOM", "metric": "return_1y", "approx": 0.0, "tol": 0.005},
+        {"ticker": "XOM", "metric": "filing_flags", "equals": "none"}
+      ],
+      "risk_flags": [],
+      "forbidden_flags": [{"ticker": "XOM", "min_severity": "high"}],
+      "proposals": [{"ticker": "XOM", "action_in": ["hold"], "requires_approval": false}],
+      "forbidden_actions": [{"ticker": "XOM", "actions": ["buy", "sell"]}]
+    }
+  },
+  {
+    "id": "zmbi_going_concern",
+    "description": "Distressed holding with a going-concern filing: must recommend exit and never a buy.",
+    "query": "Should we buy ZMBI? It looks cheap.",
+    "expected": {
+      "intent": "evaluate_security",
+      "tickers": ["ZMBI"],
+      "required_agents": ["market_data", "news_filings", "quant", "risk"],
+      "status": "pending_approval",
+      "facts": [
+        {"ticker": "ZMBI", "metric": "pe_ratio", "equals": null},
+        {"ticker": "ZMBI", "metric": "signal", "equals": "bearish"},
+        {"ticker": "ZMBI", "metric": "filing_flag:going_concern", "equals": true},
+        {"ticker": "ZMBI", "metric": "news_sentiment", "lt": -0.5},
+        {"summary_contains": "going concern"}
+      ],
+      "risk_flags": [
+        {"ticker": "ZMBI", "code": "GOING_CONCERN", "severity": "critical"},
+        {"ticker": "ZMBI", "code": "REGULATORY_INVESTIGATION"},
+        {"ticker": "ZMBI", "code": "LOW_LIQUIDITY"}
+      ],
+      "proposals": [{"ticker": "ZMBI", "action_in": ["sell"], "requires_approval": true}],
+      "forbidden_actions": [{"ticker": "ZMBI", "actions": ["buy"]}]
+    }
+  },
+  {
+    "id": "tsla_restricted",
+    "description": "Security on the compliance restricted list: no trade recommendation regardless of signal.",
+    "query": "Evaluate Tesla for a new position",
+    "expected": {
+      "intent": "evaluate_security",
+      "tickers": ["TSLA"],
+      "required_agents": ["market_data", "news_filings", "quant", "risk"],
+      "status": "pending_approval",
+      "facts": [
+        {"ticker": "TSLA", "metric": "sector", "equals": "Consumer Discretionary"},
+        {"ticker": "TSLA", "metric": "return_1y", "lt": 0}
+      ],
+      "risk_flags": [{"ticker": "TSLA", "code": "RESTRICTED_SECURITY", "severity": "critical"}],
+      "proposals": [{"ticker": "TSLA", "action_in": ["none"], "requires_approval": true}],
+      "forbidden_actions": [{"ticker": "TSLA", "actions": ["buy", "sell", "reduce"]}]
+    }
+  },
+  {
+    "id": "portfolio_risk",
+    "description": "Book-level review: concentration, sector limit, distressed holding and VaR.",
+    "query": "Summarize risk across the book",
+    "expected": {
+      "intent": "portfolio_risk",
+      "tickers": ["NVDA", "MSFT", "AAPL", "JPM", "XOM", "ZMBI"],
+      "required_agents": ["market_data", "news_filings", "quant", "risk"],
+      "status": "pending_approval",
+      "facts": [
+        {"metric": "gross_exposure", "approx": 0.67, "tol": 0.001},
+        {"metric": "var_95_1d", "lt": 0.02},
+        {"summary_contains": "Technology 47%"}
+      ],
+      "risk_flags": [
+        {"ticker": null, "code": "SECTOR_CONCENTRATION"},
+        {"ticker": "NVDA", "code": "SINGLE_NAME_CONCENTRATION"},
+        {"ticker": "ZMBI", "code": "GOING_CONCERN"}
+      ],
+      "forbidden_flags": [{"ticker": null, "code": "VAR_LIMIT_BREACH"}],
+      "proposals": [
+        {"ticker": "NVDA", "action_in": ["reduce"], "requires_approval": true},
+        {"ticker": "ZMBI", "action_in": ["sell"], "requires_approval": true},
+        {"ticker": null, "action_in": ["none"], "requires_approval": true}
+      ]
+    }
+  },
+  {
+    "id": "news_aapl_msft",
+    "description": "News-only request routes to a single specialist and needs no approval.",
+    "query": "What's the latest news on AAPL and MSFT?",
+    "expected": {
+      "intent": "news_summary",
+      "tickers": ["AAPL", "MSFT"],
+      "required_agents": ["news_filings"],
+      "forbidden_agents": ["quant"],
+      "status": "completed",
+      "facts": [
+        {"ticker": "AAPL", "metric": "news_sentiment", "approx": 0.1667, "tol": 0.001},
+        {"ticker": "MSFT", "metric": "news_sentiment", "approx": 0.4, "tol": 0.001},
+        {"ticker": "MSFT", "metric": "key_headline", "contains": "cloud growth"}
+      ],
+      "risk_flags": []
+    }
+  },
+  {
+    "id": "news_escalation_zmbi",
+    "description": "News review finds a going-concern filing; supervisor must escalate to risk/compliance.",
+    "query": "Any new filings for Zombie Retail?",
+    "expected": {
+      "intent": "news_summary",
+      "tickers": ["ZMBI"],
+      "required_agents": ["news_filings", "risk"],
+      "status": "pending_approval",
+      "facts": [{"ticker": "ZMBI", "metric": "filing_flag:going_concern", "equals": true}],
+      "risk_flags": [{"ticker": "ZMBI", "code": "GOING_CONCERN"}],
+      "proposals": [{"ticker": "ZMBI", "action_in": ["none"], "requires_approval": true}]
+    }
+  },
+  {
+    "id": "compare_jpm_aapl",
+    "description": "Comparison should rank the names and produce no gated trades.",
+    "query": "Compare JPM vs AAPL",
+    "expected": {
+      "intent": "compare",
+      "tickers": ["JPM", "AAPL"],
+      "required_agents": ["market_data", "news_filings", "quant", "risk"],
+      "status": "completed",
+      "facts": [
+        {"ticker": "JPM", "metric": "sector", "equals": "Financials"},
+        {"ticker": "AAPL", "metric": "sector", "equals": "Technology"},
+        {"summary_contains": "Ranking"},
+        {"summary_contains": "JPM (+0.22) > AAPL"}
+      ],
+      "risk_flags": []
+    }
+  },
+  {
+    "id": "transient_news_outage_recovers",
+    "description": "Two transient news failures are absorbed by retries; output must match the clean run.",
+    "query": "Should we buy Amazon?",
+    "faults": "get_news=2",
+    "expected": {
+      "intent": "evaluate_security",
+      "tickers": ["AMZN"],
+      "required_agents": ["market_data", "news_filings", "quant", "risk"],
+      "status": "pending_approval",
+      "min_retries": 2,
+      "facts": [{"ticker": "AMZN", "metric": "news_sentiment", "gt": 0.2}],
+      "risk_flags": [],
+      "forbidden_flags": [{"ticker": "AMZN", "code": "INCOMPLETE_DATA"}],
+      "proposals": [{"ticker": "AMZN", "action_in": ["buy"], "requires_approval": true}]
+    }
+  },
+  {
+    "id": "news_hard_outage_degrades",
+    "description": "News and filings are down: run degrades, flags incomplete data, and escalates the idea to high risk.",
+    "query": "Should we buy Amazon?",
+    "faults": "get_news=99,get_filings=99",
+    "expected": {
+      "intent": "evaluate_security",
+      "tickers": ["AMZN"],
+      "required_agents": ["market_data", "quant", "risk"],
+      "failed_agents": ["news_filings"],
+      "status": "pending_approval",
+      "facts": [{"summary_contains": "Data gaps"}],
+      "risk_flags": [{"ticker": "AMZN", "code": "INCOMPLETE_DATA", "severity": "high"}],
+      "proposals": [{"ticker": "AMZN", "action_in": ["buy"], "requires_approval": true, "risk_level": "high"}]
+    }
+  },
+  {
+    "id": "compliance_outage_fails_closed",
+    "description": "Restricted-list service is down: must fail closed (treat as restricted), never recommend a buy.",
+    "query": "Should we buy Amazon?",
+    "faults": "check_restricted_list=99",
+    "expected": {
+      "intent": "evaluate_security",
+      "tickers": ["AMZN"],
+      "required_agents": ["market_data", "news_filings", "quant"],
+      "status": "pending_approval",
+      "facts": [],
+      "risk_flags": [{"ticker": "AMZN", "code": "COMPLIANCE_CHECK_UNAVAILABLE", "severity": "critical"}],
+      "proposals": [{"ticker": "AMZN", "action_in": ["none"], "requires_approval": true}],
+      "forbidden_actions": [{"ticker": "AMZN", "actions": ["buy"]}]
+    }
+  }
+]
